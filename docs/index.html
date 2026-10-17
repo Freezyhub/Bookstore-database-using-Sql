@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FreezyStore Database</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="A MySQL bookstore database with triggers, views and stored procedures, running live in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (max 1120px); the query lab breaks into a two-pane workbench on wide screens. */
+:root {
+  --bg: #f3f5f2;
+  --surface: #ffffff;
+  --surface-2: #e9ede8;
+  --ink: #16201b;
+  --muted: #56645c;
+  --line: #d3dbd4;
+  --accent: #1f6f5c;
+  --accent-ink: #ffffff;
+  --accent-soft: #d8ebe4;
+  --ochre: #a86b0c;
+  --good: #0c7a3a;
+  --warn: #9a6100;
+  --bad: #c0362f;
+  --good-bg: #dcf1e3;
+  --warn-bg: #fbecc9;
+  --bad-bg: #f8dcd9;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1513; --surface: #161e1b; --surface-2: #1d2824; --ink: #e3ebe6; --muted: #9db0a6;
+    --line: #2c3a35; --accent: #4fb596; --accent-ink: #08130f; --accent-soft: #1b3a31; --ochre: #e0a646;
+    --good: #5fd08a; --warn: #f0b443; --bad: #f07a72; --good-bg: #173326; --warn-bg: #3a2c10; --bad-bg: #3d1c1a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1513; --surface: #161e1b; --surface-2: #1d2824; --ink: #e3ebe6; --muted: #9db0a6;
+  --line: #2c3a35; --accent: #4fb596; --accent-ink: #08130f; --accent-soft: #1b3a31; --ochre: #e0a646;
+  --good: #5fd08a; --warn: #f0b443; --bad: #f07a72; --good-bg: #173326; --warn-bg: #3a2c10; --bad-bg: #3d1c1a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.6 var(--font-body);
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.08rem; font-weight: 600; font-family: var(--font-body); }
+p { margin: 0; }
+.eyebrow { font: 500 0.75rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 62ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+
+/* top bar */
+.topbar { border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding-block: 14px; flex-wrap: wrap; }
+.topbar nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.92rem; }
+.topbar nav a { color: var(--muted); text-decoration: none; }
+.topbar nav a:hover { color: var(--ink); }
+.brand { font: 700 1rem var(--font-display); color: var(--ink); text-decoration: none; }
+
+/* hero */
+.hero .wrap { padding-block: 48px 32px; display: grid; gap: 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 0.8rem var(--font-mono); padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  font: 600 0.92rem var(--font-body); padding: 9px 16px; border-radius: 8px;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); text-decoration: none;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.small { padding: 6px 12px; font-size: 0.85rem; }
+.btn[disabled] { opacity: 0.55; cursor: progress; }
+
+section.block .wrap { padding-block: 40px; display: grid; gap: 22px; }
+section.block + section.block .wrap { border-top: 1px solid var(--line); }
+
+/* problem / approach */
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; }
+.two-col > div { display: grid; gap: 10px; align-content: start; min-width: 0; }
+ul.ticks { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+ul.ticks li { padding-left: 26px; position: relative; }
+ul.ticks li::before { content: ""; position: absolute; left: 4px; top: 0.55em; width: 10px; height: 6px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+
+/* KPI strip */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.kpi { background: var(--surface); padding: 16px 18px; display: grid; gap: 4px; }
+.kpi .label { font-size: 0.82rem; color: var(--muted); }
+.kpi .value { font: 700 1.6rem var(--font-display); font-variant-numeric: tabular-nums; }
+.kpi .note { font-size: 0.78rem; color: var(--muted); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.chart-box { position: relative; height: 280px; }
+
+/* ERD */
+.erd-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.erd-scroll svg { display: block; min-width: 900px; width: 100%; height: auto; }
+.erd-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.erd-head { fill: var(--accent-soft); }
+.erd-title { fill: var(--ink); font: 600 13px var(--font-mono); }
+.erd-col { fill: var(--muted); font: 12px var(--font-mono); }
+.erd-key { fill: var(--accent); font: 500 12px var(--font-mono); }
+.erd-link { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0.7; }
+.erd-many { fill: var(--accent); }
+
+/* Query lab */
+.lab { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .lab { grid-template-columns: minmax(0, 1fr); } }
+.qlist { display: grid; gap: 6px; max-height: 640px; overflow-y: auto; padding-right: 4px; }
+.qbtn {
+  text-align: left; cursor: pointer; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); border-radius: 8px; padding: 10px 12px; font: 500 0.9rem/1.35 var(--font-body);
+  display: grid; gap: 2px;
+}
+.qbtn small { color: var(--muted); font: 500 0.72rem var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.qbtn:hover { border-color: var(--accent); }
+.qbtn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.workbench { display: grid; gap: 14px; min-width: 0; }
+.why { color: var(--muted); font-size: 0.95rem; }
+textarea#sql {
+  width: 100%; min-height: 190px; resize: vertical; padding: 14px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+  font: 13px/1.55 var(--font-mono); tab-size: 4;
+}
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.status { font-size: 0.85rem; color: var(--muted); }
+.status.err { color: var(--bad); }
+.table-scroll { overflow: auto; max-height: 420px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { padding: 8px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; font-size: 0.8rem; z-index: 1; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover td { background: var(--surface-2); }
+
+/* Simulator */
+.sim { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+form.op { display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.field select, .field input {
+  font: 0.95rem var(--font-body); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); width: 100%;
+}
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.result { border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; }
+.result.ok { background: var(--good-bg); color: var(--ink); border: 1px solid var(--good); }
+.result.fail { background: var(--bad-bg); color: var(--ink); border: 1px solid var(--bad); }
+.log { display: grid; gap: 6px; font-size: 0.85rem; max-height: 220px; overflow-y: auto; }
+.log div { padding: 6px 10px; background: var(--surface-2); border-radius: 6px; }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.in { background: var(--good-bg); color: var(--good); }
+.pill.low { background: var(--warn-bg); color: var(--warn); }
+.pill.out { background: var(--bad-bg); color: var(--bad); }
+
+/* changes list */
+.changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.change { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; background: var(--surface); display: grid; gap: 6px; align-content: start; }
+.change .before { color: var(--muted); font-size: 0.88rem; }
+.change .after { font-size: 0.92rem; }
+
+footer .wrap { padding-block: 32px 48px; color: var(--muted); font-size: 0.88rem; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; border-top: 1px solid var(--line); }
+.loading { color: var(--muted); font-style: italic; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="https://freezyhub.github.io/">Afeez Akande · Data Portfolio</a>
+    <nav aria-label="Page sections">
+      <a href="#problem">Problem</a>
+      <a href="#design">Design</a>
+      <a href="#lab">Query lab</a>
+      <a href="#simulator">Live triggers</a>
+      <a href="https://github.com/Freezyhub/Bookstore-database-using-Sql">Source code</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Project 01 · Relational database design</span>
+    <h1>FreezyStore Database</h1>
+    <p class="lede">A Lagos bookstore was tracking stock, customers and sales by hand. Popular titles ran out without warning and nobody could say what was selling. I designed a MySQL database that records every sale and delivery, keeps stock correct on its own, and answers the owner's business questions in SQL.</p>
+    <div class="chips" aria-label="Tools used">
+      <span class="chip">MySQL 8</span><span class="chip">SQL</span><span class="chip">Triggers</span><span class="chip">Views</span><span class="chip">Stored procedures</span><span class="chip">Window functions</span><span class="chip">Python</span>
+    </div>
+    <div class="hero-actions">
+      <a class="btn" href="#lab">Run the queries</a>
+      <a class="btn ghost" href="https://github.com/Freezyhub/Bookstore-database-using-Sql">View the SQL on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="problem">
+  <div class="wrap">
+    <div class="two-col">
+      <div>
+        <span class="eyebrow">The problem</span>
+        <h2>Stock-outs, guesswork and no sales history</h2>
+        <p>The owner needed to know four things: what is in stock, what to reorder and from whom, which titles and customers drive revenue, and how each member of staff is performing. A spreadsheet could not keep stock accurate while several people sold books at the same time.</p>
+      </div>
+      <div>
+        <span class="eyebrow">What I built</span>
+        <ul class="ticks">
+          <li>A normalised schema of 9 tables with primary keys, foreign keys, unique and check constraints.</li>
+          <li>Triggers that update stock on every sale, return and delivery, and refuse a sale the shelf cannot fill.</li>
+          <li>Stored procedures that record or cancel a sale inside a transaction, so a failure leaves no half-written order.</li>
+          <li>Six reporting views and twelve analysis queries (CTEs, <code>LAG</code>, <code>RANK</code>, <code>NTILE</code>, market-basket pairs).</li>
+          <li>Two years of realistic sample trading (727 orders) generated with a reproducible Python script.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="results">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Results · Jan 2023 – Dec 2024 (sample data)</span>
+      <h2>What the database tells the owner</h2>
+    </div>
+    <div class="kpis" id="kpis" aria-live="polite"><div class="kpi"><span class="loading">Building the database in your browser…</span></div></div>
+    <div class="panel">
+      <h3>Monthly revenue (₦)</h3>
+      <p class="why">December is the peak in both years. Revenue grew 23% year on year in the first half of 2024 but was flat in the second half (down 1%), so the second half is where growth stalled.</p>
+      <div class="chart-box"><canvas id="monthlyChart" aria-label="Monthly revenue line chart" role="img"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="design">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Schema</span>
+      <h2>Nine tables, one source of truth for stock</h2>
+      <p class="lede">A sale is split into a header (<code>sales</code>) and its lines (<code>sale_items</code>), so one order can hold several titles. The price actually charged is stored on each line, so history stays correct when list prices change.</p>
+    </div>
+    <div class="erd-scroll" id="erd" role="img" aria-label="Entity relationship diagram of the nine tables"></div>
+    <p class="why">Each line runs from a foreign key to the table it references. The dot marks the "many" side. <code>employees.manager_id</code> also points back to <code>employees</code> to record who reports to whom.</p>
+  </div>
+</section>
+
+<section class="block" id="lab">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Query lab · runs live in your browser</span>
+      <h2>Ask the database a business question</h2>
+      <p class="lede">Pick a question to load its SQL, then run it. You can edit any query or write your own. The database runs locally on SQLite through sql.js; the MySQL versions are in the repository.</p>
+    </div>
+    <div class="lab">
+      <div class="qlist" id="qlist" role="list"></div>
+      <div class="workbench">
+        <div>
+          <h3 id="qTitle">Loading…</h3>
+          <p class="why" id="qWhy"></p>
+        </div>
+        <label for="sql" class="eyebrow">SQL</label>
+        <textarea id="sql" spellcheck="false"></textarea>
+        <div class="toolbar">
+          <button class="btn" id="runBtn" type="button" disabled>Run query</button>
+          <span class="status" id="qStatus" aria-live="polite"></span>
+        </div>
+        <div class="panel" id="qChartPanel" hidden><div class="chart-box"><canvas id="qChart" role="img" aria-label="Chart of the query result"></canvas></div></div>
+        <div class="table-scroll" id="qResult"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="simulator">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Live triggers</span>
+      <h2>Sell a book and watch the stock move</h2>
+      <p class="lede">These forms write to the database exactly as the till would. The triggers change stock for you. Try selling more copies than are on the shelf, or selling <em>The Last Duty</em>, which is out of stock. New activity is dated 2 January 2025, the first trading day after the sample period.</p>
+    </div>
+    <div class="sim">
+      <form class="panel op" id="saleForm">
+        <h3>Record a sale</h3>
+        <div class="field"><label for="saleBook">Book</label><select id="saleBook"></select></div>
+        <div class="row2">
+          <div class="field"><label for="saleQty">Copies</label><input id="saleQty" type="number" min="1" max="99" value="1"></div>
+          <div class="field"><label for="salePay">Payment</label><select id="salePay"><option>Card</option><option>Transfer</option><option>Cash</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="saleCustomer">Customer</label><select id="saleCustomer"></select></div>
+          <div class="field"><label for="saleEmployee">Served by</label><select id="saleEmployee"></select></div>
+        </div>
+        <button class="btn" type="submit">Record sale</button>
+        <div id="saleResult" aria-live="polite"></div>
+      </form>
+      <form class="panel op" id="supplyForm">
+        <h3>Receive a delivery</h3>
+        <div class="field"><label for="supBook">Book</label><select id="supBook"></select></div>
+        <div class="field"><label for="supSupplier">Supplier</label><select id="supSupplier"></select></div>
+        <div class="row2">
+          <div class="field"><label for="supQty">Copies</label><input id="supQty" type="number" min="1" max="500" value="10"></div>
+          <div class="field"><label for="supCost">Unit cost (₦)</label><input id="supCost" type="number" min="0" step="10" value="4000"></div>
+        </div>
+        <button class="btn" type="submit">Book in delivery</button>
+        <div id="supplyResult" aria-live="polite"></div>
+      </form>
+      <div class="panel op">
+        <h3>Activity</h3>
+        <div class="log" id="log"><div>No changes yet. Record a sale or a delivery.</div></div>
+        <button class="btn ghost small" id="resetBtn" type="button">Reset database</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Inventory (view <code>v_inventory_status</code>)</h3>
+      <div class="table-scroll" id="inventory" style="margin-top:12px"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="changes">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Version 2</span>
+      <h2>What I fixed from the first version</h2>
+    </div>
+    <div class="changes">
+      <div class="change"><h3>Trigger order</h3><p class="before">v1 created the stock trigger after inserting the sample sale, so stock never moved.</p><p class="after">Triggers now exist before any data loads, and every seeded sale moves stock.</p></div>
+      <div class="change"><h3>Overselling</h3><p class="before">Stock could go negative.</p><p class="after">A <code>BEFORE INSERT</code> trigger rejects the sale and a <code>CHECK</code> constraint guards the column.</p></div>
+      <div class="change"><h3>Top-sellers view</h3><p class="before">Grouped by title only, which fails under MySQL's default <code>ONLY_FULL_GROUP_BY</code>.</p><p class="after">Grouped by the primary key, ranked with <code>DENSE_RANK()</code>.</p></div>
+      <div class="change"><h3>Phone numbers</h3><p class="before">Stored as <code>BIGINT</code>, dropping the + and leading zeros.</p><p class="after"><code>VARCHAR(20)</code> in E.164 format, validated by a <code>CHECK</code> constraint.</p></div>
+      <div class="change"><h3>Who made the sale</h3><p class="before">Free-text employee name.</p><p class="after"><code>employee_id</code> foreign key, so performance can be reported reliably.</p></div>
+      <div class="change"><h3>Orders with several books</h3><p class="before">One book per sale row.</p><p class="after">Order header plus order lines, with the price charged kept per line.</p></div>
+      <div class="change"><h3>Empty tables</h3><p class="before">Suppliers and supplies were never populated.</p><p class="after">66 deliveries from 4 suppliers feed reorder and margin reports.</p></div>
+      <div class="change"><h3>Duplicates</h3><p class="before">No unique keys on ISBN or email.</p><p class="after"><code>UNIQUE</code> constraints on ISBN, emails and names.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>All customers, staff, prices and transactions are fictional sample data. Book titles and authors are real.</span>
+    <a href="https://github.com/Freezyhub/Bookstore-database-using-Sql">github.com/Freezyhub/Bookstore-database-using-Sql</a>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="data/bookstore-sql.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+  const num = new Intl.NumberFormat("en-NG");
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------------------------------------------------------------- queries
+  const QUERIES = [
+    { group: "Sales", title: "Headline KPIs", why: "One row that sums up two years of trading: orders, units, revenue, average order value and how many customers bought.",
+      sql: `SELECT
+    COUNT(DISTINCT s.sale_id)                     AS orders,
+    SUM(si.quantity)                              AS units_sold,
+    SUM(si.quantity * si.unit_price)              AS revenue,
+    ROUND(SUM(si.quantity * si.unit_price) * 1.0 / COUNT(DISTINCT s.sale_id), 2) AS avg_order_value,
+    COUNT(DISTINCT s.customer_id)                 AS buying_customers
+FROM sales s
+JOIN sale_items si ON si.sale_id = s.sale_id;` },
+    { group: "Sales", title: "Monthly revenue and growth", why: "Month-on-month growth with LAG() and a year-to-date running total with a window frame. December spikes both years.",
+      chart: { type: "line", x: "sales_month", y: "revenue" },
+      sql: `SELECT
+    sales_month,
+    revenue,
+    ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY sales_month))
+          / LAG(revenue) OVER (ORDER BY sales_month), 1)  AS mom_growth_pct,
+    SUM(revenue) OVER (PARTITION BY substr(sales_month, 1, 4)
+                       ORDER BY sales_month)               AS ytd_revenue
+FROM v_monthly_sales
+ORDER BY sales_month;` },
+    { group: "Sales", title: "Year-on-year by quarter", why: "Conditional aggregation puts 2023 and 2024 side by side. The first half of 2024 grew strongly; the second half was flat.",
+      chart: { type: "bar", x: "qtr", y: ["revenue_2023", "revenue_2024"] },
+      sql: `SELECT
+    'Q' || ((CAST(strftime('%m', s.sale_datetime) AS INTEGER) + 2) / 3) AS qtr,
+    SUM(CASE WHEN strftime('%Y', s.sale_datetime) = '2023' THEN si.quantity * si.unit_price END) AS revenue_2023,
+    SUM(CASE WHEN strftime('%Y', s.sale_datetime) = '2024' THEN si.quantity * si.unit_price END) AS revenue_2024,
+    ROUND(100.0 * SUM(CASE WHEN strftime('%Y', s.sale_datetime) = '2024' THEN si.quantity * si.unit_price END)
+          / SUM(CASE WHEN strftime('%Y', s.sale_datetime) = '2023' THEN si.quantity * si.unit_price END) - 100, 1) AS yoy_growth_pct
+FROM sales s
+JOIN sale_items si ON si.sale_id = s.sale_id
+GROUP BY qtr
+ORDER BY qtr;` },
+    { group: "Sales", title: "Busiest days of the week", why: "Saturday takes the most orders, so it is the day to roster extra staff.",
+      chart: { type: "bar", x: "weekday", y: "orders" },
+      sql: `SELECT
+    CASE strftime('%w', s.sale_datetime)
+        WHEN '0' THEN 'Sun' WHEN '1' THEN 'Mon' WHEN '2' THEN 'Tue' WHEN '3' THEN 'Wed'
+        WHEN '4' THEN 'Thu' WHEN '5' THEN 'Fri' ELSE 'Sat' END   AS weekday,
+    COUNT(DISTINCT s.sale_id)                                    AS orders,
+    SUM(si.quantity * si.unit_price)                             AS revenue
+FROM sales s
+JOIN sale_items si ON si.sale_id = s.sale_id
+GROUP BY strftime('%w', s.sale_datetime)
+ORDER BY strftime('%w', s.sale_datetime);` },
+    { group: "Products", title: "Top 5 titles by revenue", why: "Uses the v_book_sales view plus a window total to show each title's share of all revenue.",
+      chart: { type: "hbar", x: "title", y: "revenue" },
+      sql: `SELECT
+    title,
+    author,
+    units_sold,
+    revenue,
+    ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) AS revenue_share_pct
+FROM v_book_sales
+ORDER BY revenue DESC
+LIMIT 5;` },
+    { group: "Products", title: "Revenue by genre", why: "Literary fiction earns well over half of revenue. Drama and political satire are small enough to stock lightly.",
+      chart: { type: "hbar", x: "genre", y: "revenue" },
+      sql: `SELECT
+    genre,
+    SUM(units_sold)                                         AS units_sold,
+    SUM(revenue)                                            AS revenue,
+    ROUND(100.0 * SUM(revenue) / SUM(SUM(revenue)) OVER (), 1) AS revenue_share_pct
+FROM v_book_sales
+GROUP BY genre
+ORDER BY revenue DESC;` },
+    { group: "Products", title: "Gross margin per title", why: "Compares the price charged with the weighted-average cost from supplier deliveries.",
+      sql: `WITH avg_cost AS (
+    SELECT book_id, SUM(quantity * unit_cost) * 1.0 / SUM(quantity) AS wac
+    FROM supplies
+    GROUP BY book_id
+)
+SELECT
+    bs.title,
+    bs.units_sold,
+    bs.revenue,
+    ROUND(bs.units_sold * ac.wac, 2)                      AS est_cost_of_sales,
+    ROUND(bs.revenue - bs.units_sold * ac.wac, 2)         AS est_gross_profit,
+    ROUND(100 * (1 - bs.units_sold * ac.wac / bs.revenue), 1) AS est_margin_pct
+FROM v_book_sales bs
+JOIN avg_cost ac ON ac.book_id = bs.book_id
+ORDER BY est_gross_profit DESC;` },
+    { group: "Products", title: "Books bought together", why: "A self-join on order lines finds the pairs that sell in the same basket. These are candidates for bundles and shelf placement.",
+      sql: `SELECT
+    b1.title AS title_a,
+    b2.title AS title_b,
+    COUNT(*) AS orders_together
+FROM sale_items x
+JOIN sale_items y ON y.sale_id = x.sale_id AND y.book_id > x.book_id
+JOIN books b1     ON b1.book_id = x.book_id
+JOIN books b2     ON b2.book_id = y.book_id
+GROUP BY b1.title, b2.title
+ORDER BY orders_together DESC
+LIMIT 10;` },
+    { group: "Customers", title: "Customer segments", why: "A simple RFM model: NTILE() splits customers into value quartiles, then recency decides who is a champion and who is at risk.",
+      sql: `WITH rfm AS (
+    SELECT
+        customer_name, orders, lifetime_value,
+        CAST(julianday((SELECT MAX(sale_datetime) FROM sales)) - julianday(last_purchase) AS INTEGER) AS days_since_last,
+        NTILE(4) OVER (ORDER BY lifetime_value DESC) AS value_quartile
+    FROM v_customer_summary
+    WHERE orders > 0
+)
+SELECT
+    customer_name, orders, lifetime_value, days_since_last,
+    CASE
+        WHEN value_quartile = 1 AND days_since_last <= 60 THEN 'Champion'
+        WHEN value_quartile <= 2                          THEN 'Loyal'
+        WHEN days_since_last > 120                        THEN 'At risk'
+        ELSE 'Regular'
+    END AS segment
+FROM rfm
+ORDER BY lifetime_value DESC;` },
+    { group: "Customers", title: "Repeat-purchase rate", why: "The share of buying customers who came back at least once.",
+      sql: `SELECT
+    COUNT(*)                                       AS buying_customers,
+    SUM(orders > 1)                                AS repeat_customers,
+    ROUND(100.0 * SUM(orders > 1) / COUNT(*), 1)   AS repeat_rate_pct
+FROM v_customer_summary
+WHERE orders > 0;` },
+    { group: "Staff", title: "Employee sales league", why: "RANK() orders staff by revenue handled, and a window total gives each person's share.",
+      chart: { type: "hbar", x: "employee_name", y: "revenue_handled" },
+      sql: `SELECT
+    employee_name,
+    job_title,
+    orders_handled,
+    revenue_handled,
+    RANK() OVER (ORDER BY revenue_handled DESC)                      AS sales_rank,
+    ROUND(100.0 * revenue_handled / SUM(revenue_handled) OVER (), 1) AS share_pct
+FROM v_employee_performance
+WHERE orders_handled > 0
+ORDER BY sales_rank;` },
+    { group: "Inventory", title: "Reorder list", why: "Titles at or below their reorder level, with a suggested quantity and the last supplier used. Record a few sales below to add titles to it.",
+      sql: `SELECT * FROM v_reorder_list;` },
+    { group: "Inventory", title: "Days of stock cover", why: "Current stock divided by the average daily sales over the last 90 days shows which shelves empty first.",
+      sql: `WITH recent AS (
+    SELECT si.book_id, SUM(si.quantity) / 90.0 AS avg_daily_units
+    FROM sale_items si
+    JOIN sales s ON s.sale_id = si.sale_id
+    WHERE s.sale_datetime >= datetime((SELECT MAX(sale_datetime) FROM sales), '-90 days')
+    GROUP BY si.book_id
+)
+SELECT
+    b.title,
+    b.stock_qty,
+    ROUND(r.avg_daily_units, 2)                              AS avg_daily_units,
+    CAST(ROUND(b.stock_qty / r.avg_daily_units) AS INTEGER)  AS days_of_cover
+FROM books b
+LEFT JOIN recent r ON r.book_id = b.book_id
+ORDER BY days_of_cover IS NULL, days_of_cover;` },
+    { group: "Inventory", title: "Stock value by genre", why: "How much money is sitting on the shelves, at list price.",
+      sql: `SELECT
+    genre,
+    SUM(stock_qty)    AS copies,
+    SUM(stock_value)  AS stock_value
+FROM v_inventory_status
+GROUP BY genre
+ORDER BY stock_value DESC;` }
+  ];
+
+  // ---------------------------------------------------------------- theme helpers
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const SERIES = { light: ["#2a78d6", "#eb6834"], dark: ["#3987e5", "#d95926"] };
+  const isDark = () => css("--bg").toLowerCase() === "#0f1513";
+  const charts = {};
+
+  function chartDefaults() {
+    Chart.defaults.font.family = css("--font-body") || "IBM Plex Sans, sans-serif";
+    Chart.defaults.color = css("--muted");
+    Chart.defaults.borderColor = css("--line");
+  }
+
+  function drawChart(id, cfg) {
+    if (charts[id]) charts[id].destroy();
+    chartDefaults();
+    charts[id] = new Chart(document.getElementById(id), cfg);
+  }
+
+  // ---------------------------------------------------------------- database
+  let SQL, db;
+
+  function exec(sql, params) {
+    const res = db.exec(sql, params);
+    if (!res.length) return { columns: [], rows: [] };
+    const last = res[res.length - 1];
+    return { columns: last.columns, rows: last.values };
+  }
+  const rowsAsObjects = (r) => r.rows.map((row) => Object.fromEntries(r.columns.map((c, i) => [c, row[i]])));
+
+  function buildDb() {
+    if (db) db.close();
+    db = new SQL.Database();
+    db.exec(window.BOOKSTORE_SQL.schema);
+    db.exec(window.BOOKSTORE_SQL.seed);
+  }
+
+  // ---------------------------------------------------------------- rendering
+  function renderTable(target, result, opts = {}) {
+    if (!result.columns.length) { target.innerHTML = '<p style="padding:12px" class="why">The statement ran and returned no rows.</p>'; return; }
+    const numeric = result.columns.map((_, i) => result.rows.length > 0 && result.rows.every((r) => r[i] === null || typeof r[i] === "number"));
+    const money = (c) => /revenue|value|price|cost|profit|salary/.test(c);
+    const head = result.columns.map((c, i) => `<th class="${numeric[i] ? "num" : ""}" scope="col">${esc(c)}</th>`).join("");
+    const body = result.rows.map((r) => "<tr>" + r.map((v, i) => {
+      const c = result.columns[i];
+      if (opts.pill && c === "stock_status") {
+        const cls = v === "In stock" ? "in" : v === "Low stock" ? "low" : "out";
+        return `<td><span class="pill ${cls}">${esc(v)}</span></td>`;
+      }
+      if (v === null) return `<td class="${numeric[i] ? "num" : ""}">–</td>`;
+      if (typeof v === "number") return `<td class="num">${money(c) && !/pct/.test(c) ? naira.format(v) : num.format(v)}</td>`;
+      return `<td>${esc(v)}</td>`;
+    }).join("") + "</tr>").join("");
+    target.innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+
+  function renderKpis() {
+    const k = rowsAsObjects(exec(QUERIES[0].sql))[0];
+    const rep = rowsAsObjects(exec(QUERIES[9].sql))[0];
+    const low = exec("SELECT COUNT(*) FROM v_inventory_status WHERE stock_status <> 'In stock'").rows[0][0];
+    const tiles = [
+      ["Revenue", naira.format(k.revenue), "two years of trading"],
+      ["Orders", num.format(k.orders), `${num.format(k.units_sold)} books sold`],
+      ["Average order", naira.format(k.avg_order_value), "per transaction"],
+      ["Repeat customers", rep.repeat_rate_pct + "%", `of ${rep.buying_customers} buyers`],
+      ["Titles to reorder", num.format(low), "low or out of stock"]
+    ];
+    $("#kpis").innerHTML = tiles.map(([l, v, n]) => `<div class="kpi"><span class="label">${l}</span><span class="value">${v}</span><span class="note">${n}</span></div>`).join("");
+  }
+
+  function renderMonthly() {
+    const r = rowsAsObjects(exec("SELECT sales_month, revenue FROM v_monthly_sales ORDER BY sales_month"));
+    const accent = css("--accent");
+    drawChart("monthlyChart", {
+      type: "line",
+      data: { labels: r.map((d) => d.sales_month), datasets: [{ label: "Revenue", data: r.map((d) => d.revenue), borderColor: accent, backgroundColor: accent + "22", fill: true, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.25 }] },
+      options: {
+        maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => naira.format(c.parsed.y) } } },
+        scales: { y: { beginAtZero: true, ticks: { callback: (v) => "₦" + v / 1000 + "k" } }, x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } } }
+      }
+    });
+  }
+
+  function renderQueryChart(q, result) {
+    const panel = $("#qChartPanel");
+    if (!q.chart || !result.rows.length) { panel.hidden = true; return; }
+    const rows = rowsAsObjects(result);
+    const ys = Array.isArray(q.chart.y) ? q.chart.y : [q.chart.y];
+    if (!rows.length || !(q.chart.x in rows[0]) || ys.some((y) => !(y in rows[0]))) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const palette = isDark() ? SERIES.dark : SERIES.light;
+    const single = ys.length === 1;
+    const horizontal = q.chart.type === "hbar";
+    drawChart("qChart", {
+      type: q.chart.type === "line" ? "line" : "bar",
+      data: {
+        labels: rows.map((r) => r[q.chart.x]),
+        datasets: ys.map((y, i) => ({
+          label: y.replace(/_/g, " "), data: rows.map((r) => r[y]),
+          backgroundColor: single ? css("--accent") : palette[i], borderColor: single ? css("--accent") : palette[i],
+          borderWidth: q.chart.type === "line" ? 2 : 0, borderRadius: 4, pointRadius: 0, maxBarThickness: 36
+        }))
+      },
+      options: {
+        indexAxis: horizontal ? "y" : "x", maintainAspectRatio: false,
+        plugins: { legend: { display: !single, position: "top", align: "start" } },
+        scales: { x: { grid: { display: horizontal } }, y: { grid: { display: !horizontal }, beginAtZero: true } }
+      }
+    });
+  }
+
+  let current = 0;
+  function selectQuery(i) {
+    current = i;
+    document.querySelectorAll(".qbtn").forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+    $("#qTitle").textContent = QUERIES[i].title;
+    $("#qWhy").textContent = QUERIES[i].why;
+    $("#sql").value = QUERIES[i].sql;
+    runQuery();
+  }
+
+  function runQuery() {
+    const sql = $("#sql").value.trim();
+    const status = $("#qStatus");
+    if (!sql) return;
+    const t0 = performance.now();
+    try {
+      const result = exec(sql);
+      const ms = (performance.now() - t0).toFixed(1);
+      status.className = "status";
+      status.textContent = `${result.rows.length} row${result.rows.length === 1 ? "" : "s"} · ${ms} ms`;
+      renderTable($("#qResult"), result);
+      renderQueryChart(sql === QUERIES[current].sql.trim() ? QUERIES[current] : {}, result);
+      if (/^\s*(insert|update|delete|create|drop|alter)/i.test(sql)) refreshLive();
+    } catch (e) {
+      status.className = "status err";
+      status.textContent = "SQL error: " + e.message;
+      $("#qResult").innerHTML = "";
+      $("#qChartPanel").hidden = true;
+    }
+  }
+
+  // ---------------------------------------------------------------- simulator
+  function fillSelect(sel, sql, keep) {
+    const prev = sel.value;
+    sel.innerHTML = exec(sql).rows.map(([id, label]) => `<option value="${id}">${esc(label)}</option>`).join("");
+    if (keep && prev) sel.value = prev;
+  }
+
+  function fillForms() {
+    const books = "SELECT book_id, title || '  (' || stock_qty || ' in stock)' FROM books ORDER BY title";
+    fillSelect($("#saleBook"), books, true);
+    fillSelect($("#supBook"), books, true);
+    fillSelect($("#saleCustomer"), "SELECT customer_id, first_name || ' ' || last_name FROM customers ORDER BY first_name", true);
+    fillSelect($("#saleEmployee"), "SELECT employee_id, first_name || ' ' || last_name || ' · ' || job_title FROM employees WHERE employee_id IN (SELECT DISTINCT employee_id FROM sales) ORDER BY first_name", true);
+    fillSelect($("#supSupplier"), "SELECT supplier_id, supplier_name FROM suppliers ORDER BY supplier_name", true);
+  }
+
+  function refreshLive() {
+    renderKpis();
+    renderMonthly();
+    renderTable($("#inventory"), exec("SELECT title, author, genre, price, stock_qty, reorder_level, stock_status FROM v_inventory_status ORDER BY stock_qty"), { pill: true });
+    fillForms();
+  }
+
+  function log(msg) {
+    const box = $("#log");
+    if (box.dataset.empty !== "no") { box.innerHTML = ""; box.dataset.empty = "no"; }
+    const d = document.createElement("div");
+    d.textContent = msg;
+    box.prepend(d);
+  }
+
+  const stockOf = (id) => exec("SELECT stock_qty, title FROM books WHERE book_id = ?", [id]).rows[0];
+
+  $("#saleForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const book = +$("#saleBook").value, qty = +$("#saleQty").value;
+    const [before, title] = stockOf(book);
+    const out = $("#saleResult");
+    try {
+      db.exec("BEGIN");
+      db.run("INSERT INTO sales (sale_datetime, customer_id, employee_id, payment_method) VALUES ('2025-01-02 10:00:00', ?, ?, ?)",
+        [+$("#saleCustomer").value, +$("#saleEmployee").value, $("#salePay").value]);
+      const saleId = exec("SELECT last_insert_rowid()").rows[0][0];
+      db.run("INSERT INTO sale_items (sale_id, book_id, quantity, unit_price) SELECT ?, book_id, ?, price FROM books WHERE book_id = ?", [saleId, qty, book]);
+      db.exec("COMMIT");
+      const after = stockOf(book)[0];
+      out.innerHTML = `<div class="result ok">Sale #${saleId} recorded. <strong>${esc(title)}</strong> stock went from ${before} to ${after}.</div>`;
+      log(`Sold ${qty} × ${title} (stock ${before} → ${after})`);
+      refreshLive();
+    } catch (err) {
+      db.exec("ROLLBACK");
+      out.innerHTML = `<div class="result fail"><strong>Sale rejected by the trigger:</strong> ${esc(err.message)}. Only ${before} ${before === 1 ? "copy is" : "copies are"} on the shelf. The whole order was rolled back.</div>`;
+      log(`Rejected: ${qty} × ${title} (only ${before} in stock)`);
+    }
+  });
+
+  $("#supplyForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const book = +$("#supBook").value, qty = +$("#supQty").value;
+    const [before, title] = stockOf(book);
+    const out = $("#supplyResult");
+    try {
+      db.run("INSERT INTO supplies (supplier_id, book_id, supply_date, quantity, unit_cost) VALUES (?, ?, '2025-01-02', ?, ?)",
+        [+$("#supSupplier").value, book, qty, +$("#supCost").value]);
+      const after = stockOf(book)[0];
+      out.innerHTML = `<div class="result ok">Delivery booked in. <strong>${esc(title)}</strong> stock went from ${before} to ${after}.</div>`;
+      log(`Received ${qty} × ${title} (stock ${before} → ${after})`);
+      refreshLive();
+    } catch (err) {
+      out.innerHTML = `<div class="result fail">Delivery rejected: ${esc(err.message)}. Check that copies is at least 1.</div>`;
+    }
+  });
+
+  $("#resetBtn").addEventListener("click", () => {
+    buildDb();
+    refreshLive();
+    $("#log").innerHTML = "<div>Database reset to the original sample data.</div>";
+    $("#log").dataset.empty = "";
+    $("#saleResult").innerHTML = $("#supplyResult").innerHTML = "";
+    runQuery();
+  });
+
+  // ---------------------------------------------------------------- ERD
+  function renderErd() {
+    const T = {
+      authors:    { x: 10,  y: 20,  cols: [["PK", "author_id"], ["", "full_name"], ["", "nationality"]] },
+      publishers: { x: 10,  y: 250, cols: [["PK", "publisher_id"], ["", "publisher_name"]] },
+      books:      { x: 230, y: 70,  cols: [["PK", "book_id"], ["FK", "author_id"], ["FK", "publisher_id"], ["", "title"], ["", "isbn"], ["", "price"], ["", "stock_qty"], ["", "reorder_level"]] },
+      supplies:   { x: 460, y: 20,  cols: [["PK", "supply_id"], ["FK", "supplier_id"], ["FK", "book_id"], ["", "quantity"], ["", "unit_cost"]] },
+      sale_items: { x: 460, y: 245, cols: [["PK", "sale_id"], ["PK", "book_id"], ["", "quantity"], ["", "unit_price"]] },
+      suppliers:  { x: 690, y: 20,  cols: [["PK", "supplier_id"], ["", "supplier_name"], ["", "contact_name"]] },
+      sales:      { x: 690, y: 225, cols: [["PK", "sale_id"], ["FK", "customer_id"], ["FK", "employee_id"], ["", "sale_datetime"], ["", "payment_method"]] },
+      customers:  { x: 920, y: 140, cols: [["PK", "customer_id"], ["", "first_name"], ["", "email"], ["", "city"]] },
+      employees:  { x: 920, y: 295, cols: [["PK", "employee_id"], ["FK", "manager_id"], ["", "job_title"], ["", "monthly_salary"]] }
+    };
+    const W = 180, HEAD = 28, ROW = 21;
+    const rowY = (t, col) => T[t].y + HEAD + ROW * T[t].cols.findIndex((c) => c[1] === col) + ROW / 2 + 2;
+    // [from table, from col, to table, to col]; "from" is the many side.
+    const links = [
+      ["books", "author_id", "authors", "author_id"], ["books", "publisher_id", "publishers", "publisher_id"],
+      ["supplies", "book_id", "books", "book_id"], ["sale_items", "book_id", "books", "book_id"],
+      ["supplies", "supplier_id", "suppliers", "supplier_id"], ["sale_items", "sale_id", "sales", "sale_id"],
+      ["sales", "customer_id", "customers", "customer_id"], ["sales", "employee_id", "employees", "employee_id"]
+    ];
+    let svg = `<svg viewBox="0 0 1110 420" xmlns="http://www.w3.org/2000/svg">`;
+    for (const [ft, fc, tt, tc] of links) {
+      const fromLeft = T[ft].x > T[tt].x;
+      const x1 = fromLeft ? T[ft].x : T[ft].x + W, y1 = rowY(ft, fc);
+      const x2 = fromLeft ? T[tt].x + W : T[tt].x, y2 = rowY(tt, tc);
+      const mx = (x1 + x2) / 2;
+      svg += `<path class="erd-link" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/><circle class="erd-many" cx="${x1}" cy="${y1}" r="3.5"/>`;
+    }
+    for (const [name, t] of Object.entries(T)) {
+      const h = HEAD + ROW * t.cols.length + 6;
+      svg += `<g><rect class="erd-box" x="${t.x}" y="${t.y}" width="${W}" height="${h}" rx="8"/>`;
+      svg += `<path class="erd-head" d="M${t.x + 0.75},${t.y + HEAD} v-${HEAD - 8} a7.25,7.25 0 0 1 7.25,-7.25 h${W - 16} a7.25,7.25 0 0 1 7.25,7.25 v${HEAD - 8} z"/>`;
+      svg += `<text class="erd-title" x="${t.x + 12}" y="${t.y + 19}">${name}</text>`;
+      t.cols.forEach(([k, c], i) => {
+        const y = t.y + HEAD + ROW * i + 16;
+        if (k) svg += `<text class="erd-key" x="${t.x + 12}" y="${y}">${k}</text>`;
+        svg += `<text class="erd-col" x="${t.x + 40}" y="${y}">${c}</text>`;
+      });
+      svg += `</g>`;
+    }
+    $("#erd").innerHTML = svg + "</svg>";
+  }
+
+  // ---------------------------------------------------------------- boot
+  function buildQueryList() {
+    let lastGroup = "";
+    $("#qlist").innerHTML = QUERIES.map((q, i) => {
+      const g = q.group !== lastGroup ? q.group : "";
+      lastGroup = q.group;
+      return `<button type="button" class="qbtn" role="listitem" aria-pressed="false" data-i="${i}">${g ? `<small>${g}</small>` : ""}${esc(q.title)}</button>`;
+    }).join("");
+    $("#qlist").addEventListener("click", (e) => {
+      const b = e.target.closest(".qbtn");
+      if (b) selectQuery(+b.dataset.i);
+    });
+  }
+
+  renderErd();
+  buildQueryList();
+  $("#runBtn").addEventListener("click", runQuery);
+  $("#sql").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runQuery(); } });
+
+  const rerenderCharts = () => { if (db) { renderMonthly(); runQuery(); } };
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rerenderCharts);
+  new MutationObserver(rerenderCharts).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  initSqlJs({ locateFile: (f) => "vendor/" + f }).then((S) => {
+    SQL = S;
+    buildDb();
+    $("#runBtn").disabled = false;
+    refreshLive();
+    selectQuery(1);
+  }).catch((e) => {
+    $("#kpis").innerHTML = `<div class="kpi"><span class="label">The in-browser database could not start: ${esc(e.message)}. Reload the page to try again.</span></div>`;
+  });
+})();
+</script>
+</body>
+</html>
