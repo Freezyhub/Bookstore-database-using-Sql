@@ -324,6 +324,7 @@
   // ------------------------------------------------------------------ shell: header, tabs, footer, pager
   function shell(pageId) {
     var idx = PAGES.findIndex(function (p) { return p.id === pageId; });
+    document.body.setAttribute("data-page", pageId);
     var header = document.createElement("header");
     header.className = "app-header";
     header.innerHTML =
