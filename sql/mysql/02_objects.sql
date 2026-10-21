@@ -80,6 +80,27 @@ BEGIN
     WHERE book_id = NEW.book_id;
 END$$
 
+-- Correcting a delivery moves stock by the difference. If the copies have
+-- already been sold, ck_books_stock (stock_qty >= 0) rejects the change.
+CREATE TRIGGER trg_supplies_after_update
+AFTER UPDATE ON supplies
+FOR EACH ROW
+BEGIN
+    IF NEW.quantity <> OLD.quantity OR NEW.book_id <> OLD.book_id THEN
+        UPDATE books SET stock_qty = stock_qty - OLD.quantity WHERE book_id = OLD.book_id;
+        UPDATE books SET stock_qty = stock_qty + NEW.quantity WHERE book_id = NEW.book_id;
+    END IF;
+END$$
+
+CREATE TRIGGER trg_supplies_after_delete
+AFTER DELETE ON supplies
+FOR EACH ROW
+BEGIN
+    UPDATE books
+    SET stock_qty = stock_qty - OLD.quantity
+    WHERE book_id = OLD.book_id;
+END$$
+
 -- -----------------------------------------------------------------------------
 -- Stored procedures: the application-facing API
 -- -----------------------------------------------------------------------------

@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+# Never commit the owner approval key
+*PRIVATE*
+*approval-key*.json

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FreezyStore · Sales &amp; Deliveries</title>
+<meta name="description" content="Browse, record and edit sales and deliveries in the FreezyStore database. Editing needs owner approval.">
+<meta name="theme-color" content="#12493D">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="loading-screen" aria-hidden="true"><div class="loader"><div class="bars"><i></i><i></i><i></i><i></i></div>Loading sales and deliveries…</div></div>
+
+<main id="main" class="page">
+  <section class="page-hero on-dark">
+    <div class="container">
+      <span class="eyebrow">03 · Sales &amp; Deliveries</span>
+      <h1>Record a sale or delivery and watch the stock move</h1>
+      <p class="lede">Anyone can browse every transaction. Approved visitors can also add and correct sales and deliveries. The database triggers update stock and refuse anything impossible, and the dashboard shows the effect straight away.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 28px">
+    <div class="container" style="display:flex;flex-direction:column;gap:18px">
+      <div id="access-panel"></div>
+
+      <div class="toolbar" style="margin:0">
+        <div class="tabset" role="tablist" aria-label="Record type">
+          <button type="button" role="tab" id="tab-sales" aria-controls="panel-sales" aria-selected="true">Sales</button>
+          <button type="button" role="tab" id="tab-deliveries" aria-controls="panel-deliveries" aria-selected="false">Deliveries</button>
+          <button type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false">My changes</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="new-sale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Record a sale</button>
+          <button class="btn btn-outline" type="button" id="new-delivery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h11v10H2z"/><path d="M13 9h5l4 4v3h-9"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>Record a delivery</button>
+        </div>
+      </div>
+
+      <div class="card" id="panel-sales" role="tabpanel" aria-labelledby="tab-sales">
+        <div class="toolbar" style="margin-top:0">
+          <div class="left">
+            <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><label class="sr-only" for="s-search">Search sales</label><input class="input" id="s-search" placeholder="Search customer, book or sale #" style="width:280px;max-width:100%"></div>
+            <label class="sr-only" for="s-pay">Payment</label>
+            <select class="select" id="s-pay" style="width:auto"><option value="">All payments</option><option>Card</option><option>Transfer</option><option>Cash</option></select>
+            <label class="sr-only" for="s-year">Year</label>
+            <select class="select" id="s-year" style="width:auto"></select>
+          </div>
+          <span class="small muted" id="s-count"></span>
+        </div>
+        <div class="table-wrap"><table class="data" id="s-table"></table></div>
+        <div class="pager" id="s-pager"></div>
+      </div>
+
+      <div class="card" id="panel-deliveries" role="tabpanel" aria-labelledby="tab-deliveries" hidden>
+        <div class="toolbar" style="margin-top:0">
+          <div class="left">
+            <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><label class="sr-only" for="d-search">Search deliveries</label><input class="input" id="d-search" placeholder="Search book or supplier" style="width:280px;max-width:100%"></div>
+            <label class="sr-only" for="d-supplier">Supplier</label>
+            <select class="select" id="d-supplier" style="width:auto"></select>
+          </div>
+          <span class="small muted" id="d-count"></span>
+        </div>
+        <div class="table-wrap"><table class="data" id="d-table"></table></div>
+        <div class="pager" id="d-pager"></div>
+      </div>
+
+      <div class="card" id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+        <div class="card-head">
+          <div><h3>Changes made in this browser</h3><p>Your edits are saved on this device only. Other visitors still see the original sample data.</p></div>
+          <button class="btn btn-danger btn-sm" type="button" id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/></svg>Reset to original data</button>
+        </div>
+        <div class="log-list" id="log" style="max-height:520px"></div>
+      </div>
+
+      <div id="pager" style="margin-top:24px"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script src="data/bookstore-sql.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/records.js"></script>
+</body>
+</html>

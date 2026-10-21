@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FreezyStore · SQL Lab</title>
+<meta name="description" content="Run 14 business questions against the FreezyStore database, or write your own SQL, in your browser.">
+<meta name="theme-color" content="#12493D">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="loading-screen" aria-hidden="true"><div class="loader"><div class="bars"><i></i><i></i><i></i><i></i></div>Starting the SQL engine…</div></div>
+
+<main id="main" class="page">
+  <section class="page-hero on-dark">
+    <div class="container">
+      <span class="eyebrow">05 · SQL Lab</span>
+      <h1>Ask the database a question</h1>
+      <p class="lede">Pick a business question to load its SQL, then run it. You can edit any query or write your own. Read-only queries work for everyone. Changing data needs edit access.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 28px">
+    <div class="container" style="display:flex;flex-direction:column;gap:22px">
+      <div class="lab">
+        <div class="qlist" id="qlist" role="list" aria-label="Business questions"></div>
+        <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+          <div class="card">
+            <h3 id="q-title" style="font-size:21px">Loading…</h3>
+            <p class="muted" id="q-why" style="margin-top:6px"></p>
+          </div>
+          <label class="sr-only" for="sql">SQL</label>
+          <textarea class="sql-editor" id="sql" spellcheck="false"></textarea>
+          <div class="toolbar" style="margin:0">
+            <div class="left">
+              <button class="btn btn-primary" type="button" id="run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Run query</button>
+              <span class="small muted">or press Ctrl + Enter</span>
+            </div>
+            <span class="status" id="status" aria-live="polite"></span>
+          </div>
+          <div class="card" id="chart-card" hidden><div class="chart-box"><canvas id="chart" role="img" aria-label="Chart of the query result"></canvas></div></div>
+          <div class="table-wrap" id="result"></div>
+        </div>
+      </div>
+      <div id="pager" style="margin-top:24px"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="data/bookstore-sql.js"></script>
+<script src="assets/js/queries.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/lab.js"></script>
+</body>
+</html>

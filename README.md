@@ -1,6 +1,6 @@
 # FreezyStore: Bookstore Database (MySQL)
 
-**[▶ Live demo: run the queries in your browser](https://freezyhub.github.io/Bookstore-database-using-Sql/)**
+**[▶ Project website: dashboard, records, dataset and SQL lab](https://freezyhub.github.io/Bookstore-database-using-Sql/)**
 
 A relational database for a Lagos bookstore. It tracks the catalogue, stock, suppliers, customers, staff and sales. Triggers keep stock correct automatically, stored procedures wrap sales in transactions, and a set of views and analysis queries answer the owner's business questions.
 
@@ -19,13 +19,13 @@ The owner tracked stock and sales by hand. Popular titles ran out without warnin
 | Path | Contents |
 |---|---|
 | `sql/mysql/01_schema.sql` | Database, 9 tables, primary/foreign keys, `UNIQUE` and `CHECK` constraints, indexes |
-| `sql/mysql/02_objects.sql` | 5 triggers, 4 stored procedures, 6 reporting views |
+| `sql/mysql/02_objects.sql` | 7 triggers, 4 stored procedures, 6 reporting views |
 | `sql/seed_data.sql` | Two years of sample trading: 727 orders, 66 deliveries, 120 customers |
 | `sql/mysql/03_analysis_queries.sql` | 12 business questions answered with CTEs and window functions |
 | `sql/mysql/run_all.sql` | Builds everything in the right order |
 | `sql/sqlite/schema.sql` | SQLite port used by the in-browser demo |
 | `scripts/generate_seed_data.py` | Reproducible generator for the sample data |
-| `docs/` | Interactive demo site (GitHub Pages) |
+| `docs/` | Five-page project website (GitHub Pages), described below |
 
 ## Schema
 
@@ -45,12 +45,53 @@ erDiagram
 Key design decisions:
 
 - **Order header + order lines** (`sales` / `sale_items`), so one order can contain several titles. The price charged is stored on each line, so history stays correct when list prices change.
-- **Stock is maintained by triggers**, never by hand: sales and returns move it down and up, deliveries move it up, and a `BEFORE INSERT` trigger rejects a sale larger than the stock on the shelf. A `CHECK (stock_qty >= 0)` constraint is the last line of defence.
+- **Stock is maintained by triggers**, never by hand: sales and returns move it down and up, deliveries move it up (and correcting or deleting a delivery moves it back), and a `BEFORE INSERT` trigger rejects a sale larger than the stock on the shelf. A `CHECK (stock_qty >= 0)` constraint is the last line of defence, so a delivery whose copies have already been sold cannot be deleted.
 - **Sale lines are immutable.** An update trigger blocks edits that would desynchronise stock; corrections are a delete plus a re-insert.
 - **Phone numbers are `VARCHAR` in E.164 format** (`+2348031234567`) with a `CHECK` constraint, not integers.
 - **Stored procedures** (`sp_record_sale`, `sp_cancel_sale`, `sp_receive_supply`, `sp_sales_report`) are the application API. `sp_record_sale` runs in a transaction with an exit handler, so a rejected sale leaves no orphan order.
 
+## The project website
+
+The `docs/` folder is a five-page site that runs the real database in the visitor's browser (SQLite through sql.js):
+
+| Page | What it does |
+|---|---|
+| `index.html` · Overview | Project summary, the problem solved, who benefits, tools used, and the author's profile |
+| `dashboard.html` · Dashboard | Live KPIs, monthly trend, genre mix, top titles, stock health and staff league, with year and genre filters and drill-down pop-ups |
+| `records.html` · Sales & Deliveries | Browse, search and open every sale and delivery. Approved visitors can record and edit them, and the dashboard updates immediately |
+| `data.html` · Dataset | Browse all tables with a data dictionary; download Excel, CSV (ZIP), JSON or the SQLite file |
+| `lab.html` · SQL Lab | Run the 14 business questions or write your own SQL |
+| `approve.html` | Owner console for approving edit access (not linked from the menu) |
+
+### How edit access works
+
+GitHub Pages only serves static files, so approval works without a server:
+
+1. A visitor clicks **Request edit access** and fills in the form. The request is emailed to the owner through [FormSubmit](https://formsubmit.co). The very first request sends a one-time activation email to the owner's address, which must be confirmed once.
+2. The email contains an **Approve** link to `approve.html`. The owner loads the private approval key file (kept on their own computer, never in this repository), chooses how long access lasts, and emails the visitor a personal link.
+3. The link carries a signed token (ECDSA P-256). The site checks it against the public key in `docs/assets/js/core.js`, so links cannot be forged or edited, and they expire.
+4. Edits are saved in the visitor's browser (`localStorage`), so the dashboard reflects them at once while other visitors keep seeing the original data. **Reset to original data** restores the sample.
+
+This is a demonstration of an approval workflow, not a security boundary: the data lives in each visitor's own browser, so nothing a visitor does can change what anyone else sees.
+
+To change the profile photo, save a square image as `docs/assets/img/headshot.jpg`. In the owner's browser (after loading the key on `approve.html`), a camera button on the Overview photo also lets you pick and crop a photo.
+
 ## How to run it
+
+### Run the browser demo locally
+
+Requires Python 3. From the project root:
+
+```bash
+python scripts/run_demo.py
+```
+
+The script serves the project website at `http://127.0.0.1:8000/` and
+opens it in your browser. Press `Ctrl+C` in the terminal to stop the server.
+Use `python scripts/run_demo.py --port 8080` to choose another port, or add
+`--no-browser` to start the server without opening a browser.
+
+### Run the MySQL database
 
 Requires MySQL 8.0 or later. From the repository root:
 
