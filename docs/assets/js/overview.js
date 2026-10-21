@@ -16,12 +16,27 @@
   var local = FS.store(FS.CONFIG.storage.headshot);
   showPhoto(local || "assets/img/headshot.jpg");
 
-  // The camera button appears only in the owner's browser (after the owner
-  // console has been opened with the private key).
+  // Owner mode: switched on by opening this page with ?owner in the address
+  // (index.html?owner) or by loading the key on approve.html. It is remembered
+  // in this browser; ?owner=off switches it off. Visitors never see it.
+  var ownerParam = new URLSearchParams(location.search).get("owner");
+  if (ownerParam !== null) {
+    FS.store("fs-owner-v1", ownerParam === "off" ? null : true);
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (ownerParam !== "off") setTimeout(function () { FS.UI.toast("Owner mode on. Click your photo to choose a new one.", "info"); }, 900);
+  }
   if (FS.store("fs-owner-v1")) {
-    var btn = $("#edit-photo"), input = $("#photo-input");
+    var btn = $("#edit-photo"), input = $("#photo-input"), frame = $("#headshot");
     btn.hidden = false;
     btn.addEventListener("click", function () { input.click(); });
+    // The whole photo is clickable too.
+    frame.style.cursor = "pointer";
+    frame.setAttribute("role", "button");
+    frame.setAttribute("tabindex", "0");
+    frame.setAttribute("aria-label", "Choose a new profile photo");
+    frame.title = "Click to choose a new photo";
+    frame.addEventListener("click", function () { input.click(); });
+    frame.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
     input.addEventListener("change", function () {
       var file = input.files && input.files[0];
       if (!file) return;

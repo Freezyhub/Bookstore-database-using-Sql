@@ -74,7 +74,7 @@ GitHub Pages only serves static files, so approval works without a server:
 
 This is a demonstration of an approval workflow, not a security boundary: the data lives in each visitor's own browser, so nothing a visitor does can change what anyone else sees.
 
-To change the profile photo, save a square image as `docs/assets/img/headshot.jpg`. In the owner's browser (after loading the key on `approve.html`), a camera button on the Overview photo also lets you pick and crop a photo.
+To change the profile photo, save a square image as `docs/assets/img/headshot.jpg`. To pick a photo in the browser, open `index.html?owner` once (or load the key on `approve.html`): owner mode is remembered in that browser, and clicking the Overview photo opens your file picker. Open `index.html?owner=off` to switch it off.
 
 ## How to run it
 
