@@ -5,7 +5,8 @@
   var Q = window.LAB_QUERIES, current = 1, chart = null;
   var WRITE = /^\s*(insert|update|delete|replace|create|drop|alter|pragma|attach|detach|vacuum|reindex|begin|commit)\b/im;
 
-  Chart.defaults.font.family = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
+  Chart.defaults.font.family = '"Inter", "Segoe UI", system-ui, sans-serif';
+  Chart.defaults.font.size = window.innerWidth < 600 ? 12 : 14;
   Chart.defaults.color = "#596065";
 
   function list() {

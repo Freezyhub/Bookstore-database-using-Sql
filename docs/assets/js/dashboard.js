@@ -7,7 +7,8 @@
   var PALETTE = ["#4FB3DE", "#2F3437", "#9AA3A9", "#1F6A8C", "#BFE6F5", "#6B7378", "#A9DDF2", "#454B50"];
   var GREEN = "#1F6A8C", GREEN_MID = "#1F6A8C", BAR = "#B4BBBF", AMBER = "#2F3437";
 
-  Chart.defaults.font.family = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
+  Chart.defaults.font.family = '"Inter", "Segoe UI", system-ui, sans-serif';
+  Chart.defaults.font.size = window.innerWidth < 600 ? 12 : 14;
   Chart.defaults.color = "#596065";
   Chart.defaults.borderColor = "#E6E4DD";
   Chart.defaults.plugins.tooltip.backgroundColor = "#2F3437";
