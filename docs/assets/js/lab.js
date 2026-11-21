@@ -45,7 +45,7 @@
     var horizontal = q.chart.type === "hbar";
     chart = new Chart($("#chart"), {
       type: q.chart.type === "line" ? "line" : "bar",
-      data: { labels: res.values.map(function (r) { return r[xi]; }), datasets: yi.map(function (y, k) { return { label: ys[k].replace(/_/g, " "), data: res.values.map(function (r) { return r[y]; }), backgroundColor: colors[k], borderColor: colors[k], borderRadius: 4, borderWidth: q.chart.type === "line" ? 2.5 : 0, pointRadius: 0, tension: 0.3, maxBarThickness: 34 }; }) },
+      data: { labels: res.values.map(function (r) { return r[xi]; }), datasets: yi.map(function (y, k) { return { label: ys[k].replace(/_/g, " "), data: res.values.map(function (r) { return r[y]; }), backgroundColor: colors[k], borderColor: colors[k], borderRadius: 3, borderWidth: q.chart.type === "line" ? 2.5 : 0, pointRadius: 0, tension: 0.3, maxBarThickness: 34 }; }) },
       options: { indexAxis: horizontal ? "y" : "x", maintainAspectRatio: false, plugins: { legend: { display: ys.length > 1, position: "top", align: "start" } }, scales: { x: { grid: { display: horizontal } }, y: { beginAtZero: true, grid: { display: !horizontal } } } }
     });
   }

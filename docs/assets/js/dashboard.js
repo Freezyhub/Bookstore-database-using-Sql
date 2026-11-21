@@ -13,7 +13,7 @@
   Chart.defaults.borderColor = "#E6E4DD";
   Chart.defaults.plugins.tooltip.backgroundColor = "#2F3437";
   Chart.defaults.plugins.tooltip.padding = 10;
-  Chart.defaults.plugins.tooltip.cornerRadius = 8;
+  Chart.defaults.plugins.tooltip.cornerRadius = 4;
   Chart.defaults.animation.duration = 900;
 
   // ---------------------------------------------------------------- filters → SQL
@@ -136,7 +136,7 @@
     var rows = DB.rows("SELECT b.book_id AS id, b.title AS t, SUM(si.quantity) AS units, SUM(si.quantity*si.unit_price) AS revenue" + BASE + f.sql + " GROUP BY b.book_id ORDER BY revenue DESC LIMIT 10", f.params);
     chart("titles", {
       type: "bar",
-      data: { labels: rows.map(function (r) { return r.t.length > 26 ? r.t.slice(0, 24) + "…" : r.t; }), datasets: [{ data: rows.map(function (r) { return r.revenue; }), backgroundColor: rows.map(function (r, i) { return i < 3 ? GREEN : BAR; }), hoverBackgroundColor: AMBER, borderRadius: 4, barThickness: 16 }] },
+      data: { labels: rows.map(function (r) { return r.t.length > 26 ? r.t.slice(0, 24) + "…" : r.t; }), datasets: [{ data: rows.map(function (r) { return r.revenue; }), backgroundColor: rows.map(function (r, i) { return i < 3 ? GREEN : BAR; }), hoverBackgroundColor: AMBER, borderRadius: 3, barThickness: 16 }] },
       options: {
         indexAxis: "y", maintainAspectRatio: false,
         plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (x) { return rows[x[0].dataIndex].t; }, label: function (x) { var r = rows[x.dataIndex]; return [" Revenue: " + fmt.naira(r.revenue), " Copies sold: " + fmt.n(r.units)]; } } } },
@@ -155,7 +155,7 @@
     var order = [1, 2, 3, 4, 5, 6, 0], max = Math.max.apply(null, vals);
     chart("weekdays", {
       type: "bar",
-      data: { labels: order.map(function (i) { return names[i]; }), datasets: [{ data: order.map(function (i) { return vals[i]; }), backgroundColor: order.map(function (i) { return vals[i] === max && max > 0 ? AMBER : GREEN_MID; }), borderRadius: 5, maxBarThickness: 38 }] },
+      data: { labels: order.map(function (i) { return names[i]; }), datasets: [{ data: order.map(function (i) { return vals[i]; }), backgroundColor: order.map(function (i) { return vals[i] === max && max > 0 ? AMBER : GREEN_MID; }), borderRadius: 3, maxBarThickness: 38 }] },
       options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (x) { return " " + fmt.n(x.parsed.y) + " orders"; } } } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
     });
   }

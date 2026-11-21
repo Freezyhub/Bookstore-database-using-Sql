@@ -116,7 +116,7 @@
       var payload = JSON.parse(new TextDecoder().decode(unb64url(parts[0])));
       return crypto.subtle.importKey("jwk", CONFIG.publicKey, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
         .then(function (k) { return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, unb64url(parts[1]), enc.encode(parts[0])); })
-        .then(function (ok) { return ok && payload.x > Date.now() ? payload : null; })
+        .then(function (ok) { return ok && !payload.p && payload.x > Date.now() ? payload : null; })
         .catch(function () { return null; });
     } catch (e) { return Promise.resolve(null); }
   }
