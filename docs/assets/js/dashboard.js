@@ -4,13 +4,13 @@
   var $ = FS.$, $$ = FS.$$, esc = FS.esc, fmt = FS.fmt, icon = FS.icon;
   var DB, charts = {};
   var state = { period: "all", genre: "", measure: "revenue" };
-  var PALETTE = ["#2A78D6", "#EB6834", "#1BAF7A", "#EDA100", "#E87BA4", "#008300", "#6250D6", "#E34948"];
-  var GREEN = "#12493D", GREEN_MID = "#1F6F5C", BAR = "#B7C2BB", AMBER = "#C98A1B";
+  var PALETTE = ["#4FB3DE", "#2F3437", "#9AA3A9", "#1F6A8C", "#BFE6F5", "#6B7378", "#A9DDF2", "#454B50"];
+  var GREEN = "#1F6A8C", GREEN_MID = "#1F6A8C", BAR = "#B4BBBF", AMBER = "#2F3437";
 
   Chart.defaults.font.family = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
-  Chart.defaults.color = "#4F6158";
-  Chart.defaults.borderColor = "#E3E9E5";
-  Chart.defaults.plugins.tooltip.backgroundColor = "#10201B";
+  Chart.defaults.color = "#596065";
+  Chart.defaults.borderColor = "#E6E4DD";
+  Chart.defaults.plugins.tooltip.backgroundColor = "#2F3437";
   Chart.defaults.plugins.tooltip.padding = 10;
   Chart.defaults.plugins.tooltip.cornerRadius = 8;
   Chart.defaults.animation.duration = 900;
@@ -99,7 +99,7 @@
     var best = rows[vals.indexOf(max)];
     $("#trend-note").textContent = rows.length ? "Peak month: " + fmt.month(best.m) + " (" + (state.measure === "revenue" ? fmt.naira(max) : fmt.n(max)) + "). Hover a month for its figures." : "No sales match these filters.";
     var ctx = document.getElementById("trend").getContext("2d");
-    var grad = ctx.createLinearGradient(0, 0, 0, 360); grad.addColorStop(0, "rgba(31,111,92,0.28)"); grad.addColorStop(1, "rgba(31,111,92,0)");
+    var grad = ctx.createLinearGradient(0, 0, 0, 360); grad.addColorStop(0, "rgba(31, 106, 140,0.28)"); grad.addColorStop(1, "rgba(31, 106, 140,0)");
     chart("trend", {
       type: "line",
       data: { labels: rows.map(function (r) { return fmt.month(r.m); }), datasets: [{ label: labels[state.measure], data: vals, borderColor: GREEN_MID, backgroundColor: grad, fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: AMBER, pointHoverBorderColor: "#fff", pointHoverBorderWidth: 2 }] },
@@ -192,7 +192,7 @@
       rows.map(function (r) {
         var cls = r.stock_status === "In stock" ? "good" : r.stock_status === "Low stock" ? "warn" : "bad";
         var cover = r.daily ? Math.round(r.stock_qty / r.daily) : null;
-        return '<tr class="clickable" data-book="' + r.book_id + '"><td><strong>' + esc(r.title) + '</strong><div class="small muted">' + esc(r.author) + "</div></td><td>" + esc(r.genre) + '</td><td><span class="stockbar"><i style="width:' + (100 * r.stock_qty / max) + '%;background:' + (cls === "good" ? "#1F6F5C" : cls === "warn" ? "#C98A1B" : "#B5442F") + '"></i></span><span class="num">' + r.stock_qty + '</span></td><td class="num">' + r.reorder_level + '</td><td class="num">' + (cover == null ? "–" : cover + " days") + '</td><td><span class="pill ' + cls + '">' + esc(r.stock_status) + "</span></td></tr>";
+        return '<tr class="clickable" data-book="' + r.book_id + '"><td><strong>' + esc(r.title) + '</strong><div class="small muted">' + esc(r.author) + "</div></td><td>" + esc(r.genre) + '</td><td><span class="stockbar"><i style="width:' + (100 * r.stock_qty / max) + '%;background:' + (cls === "good" ? "#1F6A8C" : cls === "warn" ? "#2F3437" : "#A23825") + '"></i></span><span class="num">' + r.stock_qty + '</span></td><td class="num">' + r.reorder_level + '</td><td class="num">' + (cover == null ? "–" : cover + " days") + '</td><td><span class="pill ' + cls + '">' + esc(r.stock_status) + "</span></td></tr>";
       }).join("") + "</tbody>";
     $$("#stock tr[data-book]").forEach(function (tr) { tr.addEventListener("click", function () { bookDetail(Number(tr.dataset.book)); }); });
   }

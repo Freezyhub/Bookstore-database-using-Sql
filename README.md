@@ -4,7 +4,7 @@
 
 A relational database for a Lagos bookstore. It tracks the catalogue, stock, suppliers, customers, staff and sales. Triggers keep stock correct automatically, stored procedures wrap sales in transactions, and a set of views and analysis queries answer the owner's business questions.
 
-![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-1f6f5c) ![SQL](https://img.shields.io/badge/SQL-CTEs%20%7C%20window%20functions-1f6f5c) ![Python](https://img.shields.io/badge/Python-seed%20generator-1f6f5c)
+![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-1F6A8C) ![SQL](https://img.shields.io/badge/SQL-CTEs%20%7C%20window%20functions-1F6A8C) ![Python](https://img.shields.io/badge/Python-seed%20generator-1F6A8C)
 
 ## The business problem
 

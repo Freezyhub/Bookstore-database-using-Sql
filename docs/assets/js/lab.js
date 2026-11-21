@@ -6,7 +6,7 @@
   var WRITE = /^\s*(insert|update|delete|replace|create|drop|alter|pragma|attach|detach|vacuum|reindex|begin|commit)\b/im;
 
   Chart.defaults.font.family = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
-  Chart.defaults.color = "#4F6158";
+  Chart.defaults.color = "#596065";
 
   function list() {
     var last = "";
@@ -40,7 +40,7 @@
     if (xi < 0 || yi.some(function (i) { return i < 0; })) { card.hidden = true; return; }
     card.hidden = false;
     if (chart) chart.destroy();
-    var colors = ["#1F6F5C", "#EB6834"];
+    var colors = ["#1F6A8C", "#2F3437"];
     var horizontal = q.chart.type === "hbar";
     chart = new Chart($("#chart"), {
       type: q.chart.type === "line" ? "line" : "bar",
