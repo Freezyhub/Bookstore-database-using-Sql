@@ -481,11 +481,21 @@
     m.$("[data-out]").addEventListener("click", function () { m.close(); Access.signOut(); });
   }
 
+  // When previewing on this computer, "Portfolio" links open the local portfolio.
+  function localPortfolioLinks() {
+    if (!/\/docs\//.test(location.pathname)) return;
+    $$("a[href^='https://freezyhub.github.io/']").forEach(function (a) {
+      var m = a.getAttribute("href").match(/^https:\/\/freezyhub\.github\.io\/([a-z-]+\.html)?(#.*)?$/);
+      if (m) a.setAttribute("href", "../../Freezyhub.github.io/" + (m[1] || "index.html") + (m[2] || ""));
+    });
+  }
+
   // ------------------------------------------------------------------ boot helper used by each page
   function boot(pageId, opts) {
     opts = opts || {};
     shell(pageId);
     var pagerHost = $("#pager"); if (pagerHost) pagerHost.innerHTML = pager(pageId);
+    localPortfolioLinks();
     UI.reveal();
     var ready = Access.load();
     if (opts.db === false) { ready.then(function () { UI.loader(true); if (opts.ready) opts.ready(); }); return; }
