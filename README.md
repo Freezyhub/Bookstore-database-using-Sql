@@ -45,7 +45,7 @@ erDiagram
 Key design decisions:
 
 - **Order header + order lines** (`sales` / `sale_items`), so one order can contain several titles. The price charged is stored on each line, so history stays correct when list prices change.
-- **Stock is maintained by triggers**, never by hand: sales and returns move it down and up, deliveries move it up (and correcting or deleting a delivery moves it back), and a `BEFORE INSERT` trigger rejects a sale larger than the stock on the shelf. A `CHECK (stock_qty >= 0)` constraint is the last line of defence, so a delivery whose copies have already been sold cannot be deleted.
+- **Stock is maintained by triggers**, never by hand: sales and returns move it down and up, deliveries move it up (and correcting or deleting a delivery moves it back), and a `BEFORE INSERT` trigger rejects a sale larger than the stock on the shelf. The sale header foreign key uses `ON DELETE RESTRICT` to prevent MySQL cascades bypassing stock-restoration triggers; use `sp_cancel_sale` for cancellations. A `CHECK (stock_qty >= 0)` constraint is the last line of defence, so a delivery whose copies have already been sold cannot be deleted.
 - **Sale lines are immutable.** An update trigger blocks edits that would desynchronise stock; corrections are a delete plus a re-insert.
 - **Phone numbers are `VARCHAR` in E.164 format** (`+2348031234567`) with a `CHECK` constraint, not integers.
 - **Stored procedures** (`sp_record_sale`, `sp_cancel_sale`, `sp_receive_supply`, `sp_sales_report`) are the application API. `sp_record_sale` runs in a transaction with an exit handler, so a rejected sale leaves no orphan order.
@@ -137,6 +137,9 @@ python scripts/build_demo_data.py
 All of these are produced by the queries in `03_analysis_queries.sql`, and you can run them yourself in the [live demo](https://freezyhub.github.io/Bookstore-database-using-Sql/).
 
 ## Testing
+
+The regression script `tests/mysql_stock_integrity.sql` runs against a disposable seeded database. It checks direct deletion is rejected, explicit cancellation restores stock, and overselling rolls back. GitHub Actions is configured to execute these checks on MySQL 8.4. Existing MySQL installations can apply `sql/mysql/migrations/001_restrict_sale_delete.sql` rather than rebuilding their database.
+
 
 The MySQL scripts were run end to end on MySQL 8.4.6 with the default `sql_mode` (`ONLY_FULL_GROUP_BY`, strict mode). The following were checked:
 

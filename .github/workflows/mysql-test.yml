@@ -1,0 +1,30 @@
+name: MySQL integrity tests
+on:
+  push:
+  pull_request:
+jobs:
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test-only-password
+          MYSQL_ROOT_HOST: "%"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -ptest-only-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      MYSQL_PWD: test-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare disposable test database
+        run: mysql --protocol=TCP -h 127.0.0.1 -u root < sql/mysql/run_all.sql
+      - name: Verify stock invariants
+        run: mysql --protocol=TCP -h 127.0.0.1 -u root < tests/mysql_stock_integrity.sql
+      - name: Check analytics queries
+        run: mysql --protocol=TCP -h 127.0.0.1 -u root freezystore < sql/mysql/03_analysis_queries.sql

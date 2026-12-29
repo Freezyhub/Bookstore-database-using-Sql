@@ -48,8 +48,8 @@ BEGIN
 END$$
 
 -- Returns / cancelled lines put the copies back on the shelf.
--- Note: MySQL does not fire triggers for rows removed by ON DELETE CASCADE,
--- so cancel whole orders with sp_cancel_sale, which deletes the lines first.
+-- The sale-to-line FK uses RESTRICT because MySQL does not fire triggers for
+-- cascaded deletes. Cancel whole orders through sp_cancel_sale.
 CREATE TRIGGER trg_sale_items_after_delete
 AFTER DELETE ON sale_items
 FOR EACH ROW
@@ -86,7 +86,9 @@ CREATE TRIGGER trg_supplies_after_update
 AFTER UPDATE ON supplies
 FOR EACH ROW
 BEGIN
-    IF NEW.quantity <> OLD.quantity OR NEW.book_id <> OLD.book_id THEN
+    IF NEW.book_id = OLD.book_id THEN
+        UPDATE books SET stock_qty = stock_qty + NEW.quantity - OLD.quantity WHERE book_id = NEW.book_id;
+    ELSE
         UPDATE books SET stock_qty = stock_qty - OLD.quantity WHERE book_id = OLD.book_id;
         UPDATE books SET stock_qty = stock_qty + NEW.quantity WHERE book_id = NEW.book_id;
     END IF;
