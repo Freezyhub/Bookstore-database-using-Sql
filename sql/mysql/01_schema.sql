@@ -154,7 +154,7 @@ CREATE TABLE sale_items (
     quantity    INT            NOT NULL,
     unit_price  DECIMAL(10,2)  NOT NULL,
     CONSTRAINT pk_sale_items PRIMARY KEY (sale_id, book_id),
-    CONSTRAINT fk_sale_items_sale FOREIGN KEY (sale_id) REFERENCES sales (sale_id) ON DELETE CASCADE,
+    CONSTRAINT fk_sale_items_sale FOREIGN KEY (sale_id) REFERENCES sales (sale_id) ON DELETE RESTRICT,
     CONSTRAINT fk_sale_items_book FOREIGN KEY (book_id) REFERENCES books (book_id),
     CONSTRAINT ck_sale_items_qty   CHECK (quantity > 0),
     CONSTRAINT ck_sale_items_price CHECK (unit_price >= 0)

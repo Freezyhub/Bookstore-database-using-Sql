@@ -131,8 +131,12 @@ END;
 CREATE TRIGGER trg_supplies_after_update
 AFTER UPDATE OF quantity, book_id ON supplies
 BEGIN
-    UPDATE books SET stock_qty = stock_qty - OLD.quantity WHERE book_id = OLD.book_id;
-    UPDATE books SET stock_qty = stock_qty + NEW.quantity WHERE book_id = NEW.book_id;
+    UPDATE books SET stock_qty = stock_qty + NEW.quantity - OLD.quantity
+    WHERE book_id = NEW.book_id AND NEW.book_id = OLD.book_id;
+    UPDATE books SET stock_qty = stock_qty - OLD.quantity
+    WHERE book_id = OLD.book_id AND NEW.book_id <> OLD.book_id;
+    UPDATE books SET stock_qty = stock_qty + NEW.quantity
+    WHERE book_id = NEW.book_id AND NEW.book_id <> OLD.book_id;
 END;
 
 CREATE TRIGGER trg_supplies_after_delete
